@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUPREME INJECTOR V19</title>
+    <style>
+        :root { --main: #00ff41; --sec: #ff0000; --bg: #050505; }
+        body { background: var(--bg); color: #fff; font-family: 'Segoe UI', Roboto, sans-serif; padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 410px; background: #000; border-radius: 25px; padding: 25px; border: 1px solid #111; box-shadow: 0 0 50px rgba(0,255,65,0.05); }
+        
+        .header { text-align: center; margin-bottom: 25px; }
+        .header h1 { color: var(--main); font-size: 19px; margin: 0; letter-spacing: 2px; font-weight: 900; }
+        .header p { color: var(--sec); font-size: 8px; margin: 5px 0; letter-spacing: 1px; font-weight: bold; }
+        hr { border: 0; border-top: 1px solid var(--main); opacity: 0.2; margin-top: 15px; }
+
+        .field-group { margin-bottom: 15px; }
+        label { font-size: 10px; color: #555; display: block; margin-bottom: 7px; font-weight: 800; letter-spacing: 0.5px; }
+        
+        input { 
+            width: 100%; 
+            background: #070707; 
+            border: 1px solid #1a1a1a; 
+            padding: 18px; 
+            color: #fff; 
+            border-radius: 12px; 
+            box-sizing: border-box; 
+            outline: none; 
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        input::placeholder { color: #333; }
+        input:focus { border-color: var(--main); background: #0a0a0a; }
+
+        .btn-process { 
+            width: 100%; 
+            background: var(--main); 
+            border: none; 
+            padding: 22px; 
+            color: #000; 
+            border-radius: 15px; 
+            font-weight: 900; 
+            margin-top: 10px; 
+            cursor: pointer; 
+            text-transform: uppercase;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        #result { display: none; margin-top: 30px; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .card { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            background: #080808; 
+            padding: 18px; 
+            border-radius: 14px; 
+            margin-bottom: 10px; 
+            border-right: 4px solid var(--main); 
+        }
+        .card-label { font-size: 10px; color: #555; font-weight: bold; }
+        .card-val { font-size: 28px; color: #fff; font-weight: 900; text-shadow: 0 0 10px rgba(0,255,65,0.2); }
+        .btn-tiro { border-right-color: var(--sec); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>SUPREME INJECTOR V19</h1>
+        <p>RECALIBRAÇÃO DE MATRIZ // ZERO_TREMOR</p>
+        <hr>
+    </div>
+
+    <div class="field-group">
+        <label>> MARCA DO DISPOSITIVO</label>
+        <input type="text" id="marca" placeholder="Ex: SAMSUNG, APPLE, XIAOMI...">
+    </div>
+
+    <div class="field-group">
+        <label>> MODELO DO DISPOSITIVO</label>
+        <input type="text" id="modelo" placeholder="Ex: GALAXY A32, IPHONE 11...">
+    </div>
+
+    <div class="field-group">
+        <label>> INFLUENCIADOR (BASE DE SENSI)</label>
+        <input type="text" id="famoso" placeholder="Ex: TWO9, STELUTO...">
+    </div>
+
+    <div class="field-group">
+        <label>> DPI ATUAL</label>
+        <input type="number" id="dpi" placeholder="Ex: 600">
+    </div>
+
+    <div class="field-group">
+        <label>> TIPO DE SENSI (ALTA, MÉDIA OU BAIXA)</label>
+        <input type="text" id="tipo" placeholder="Digite o tipo...">
+    </div>
+
+    <div class="field-group">
+        <label>> MODO DE SENSI (NORMAL OU ESPECIAL)</label>
+        <input type="text" id="modo" placeholder="Digite o modo...">
+    </div>
+
+    <button class="btn-process" onclick="gerar()">CALIBRAR CADA CAMPO</button>
+
+    <div id="result">
+        <div id="stats"></div>
+        <div class="card btn-tiro">
+            <div class="card-label">BOTÃO DE TIRO<br><small style="color:var(--sec); font-size: 8px;">PRECISION_SIZE_CALIBRATED</small></div>
+            <div id="res-btn" class="card-val" style="color:var(--sec)">--</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function gerar() {
+        const getV = (id) => document.getElementById(id).value.toUpperCase().trim();
+        
+        const dados = {
+            marca: getV('marca'),
+            modelo: getV('modelo'),
+            famoso: getV('famoso'),
+            tipo: getV('tipo'),
+            modo: getV('modo'),
+            dpi: parseInt(document.getElementById('dpi').value) || 411
+        };
+
+        if(!dados.marca || !dados.modelo || !dados.famoso || !dados.tipo || !dados.modo) {
+            return alert("SISTEMA: Todos os campos são necessários para calibração específica.");
+        }
+
+        document.getElementById('result').style.display = 'block';
+
+        // MOTOR DE DISPERSÃO (Seed única por texto)
+        const gerarSeed = (str) => {
+            return str.split('').reduce((acc, char, i) => {
+                return acc + (char.charCodeAt(0) * (i + 1));
+            }, 0);
+        };
+
+        const seedAparelho = gerarSeed(dados.marca + dados.modelo);
+        const seedFamoso = gerarSeed(dados.famoso);
+
+        const engine = (multiplicadorMira) => {
+            let min, max;
+            
+            // FAIXAS SOLICITADAS: ALTA(150-200), MÉDIA(120-170), BAIXA(100-150)
+            if (dados.tipo.includes("ALTA")) { min = 150; max = 200; }
+            else if (dados.tipo.includes("BAIXA")) { min = 100; max = 150; }
+            else { min = 120; max = 170; }
+
+            // Cálculo Matemático Único
+            let variacao = (seedAparelho * multiplicadorMira) + (dados.dpi * seedFamoso);
+            let final = min + (variacao % (max - min + 1));
+
+            // Ajuste por Modo Especial
+            if (dados.modo.includes("ESPECIAL")) {
+                final = (final % 2 === 0) ? final - 1 : final + 1;
+            }
+
+            // Trava de Segurança
+            if (final > max) final = max;
+            if (final < min) final = min;
+            
+            return Math.floor(final);
+        };
+
+        const out = [
+            { n: `GERAL (${dados.modelo}_SYNC)`, v: engine(7) },
+            { n: "RED DOT (PRO_CALIBRATED)", v: engine(13) },
+            { n: "MIRA 2X (ZERO_TREMOR)", v: engine(19) },
+            { n: "MIRA 4X (HEAD_LOCK_V19)", v: engine(23) }
+        ];
+
+        let area = document.getElementById('stats');
+        area.innerHTML = "";
+        out.forEach(s => {
+            area.innerHTML += `<div class="card"><div class="card-label">${s.n}</div><div class="card-val">${s.v}</div></div>`;
+        });
+
+        // Botão de tiro dinâmico
+        let bBase = dados.tipo.includes("ALTA") ? 42 : 52;
+        let bVariavel = (seedAparelho + dados.dpi) % 15; 
+        document.getElementById('res-btn').innerText = (bBase + bVariavel) + "%";
+    }
+</script>
+</body>
+</html>
+
